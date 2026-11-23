@@ -5,13 +5,23 @@ import com.example.signinmicroservices.Service.EmployeeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 public class EmployeeController {
 
     @Autowired
     private EmployeeService employeeService;
+
+    @GetMapping(path = "/health")
+    public Map<String, String> health() {
+        Map<String, String> status = new HashMap<>();
+        status.put("status", "ok");
+        status.put("service", "sign-in-microservices");
+        return status;
+    }
 
     @GetMapping(path = "/employees")
     public List<Employee> getAllEmployee(){

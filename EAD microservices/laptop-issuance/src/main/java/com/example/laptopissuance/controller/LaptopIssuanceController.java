@@ -5,7 +5,9 @@ import com.example.laptopissuance.service.LaptopIssuanceService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 public class LaptopIssuanceController {
@@ -14,6 +16,14 @@ public class LaptopIssuanceController {
 
     public LaptopIssuanceController(LaptopIssuanceService laptopIssuanceService) {
         this.laptopIssuanceService = laptopIssuanceService;
+    }
+
+    @GetMapping(path = "/health")
+    public Map<String, String> health() {
+        Map<String, String> status = new HashMap<>();
+        status.put("status", "ok");
+        status.put("service", "laptop-issuance");
+        return status;
     }
 
     @PostMapping(path = "/allocations")

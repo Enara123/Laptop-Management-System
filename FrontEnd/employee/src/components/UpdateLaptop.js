@@ -1,101 +1,145 @@
-import * as React from 'react';
-import Box from '@mui/material/Box';
-import TextField from '@mui/material/TextField';
-import { Button, Paper } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import DialogBox from './DialogBox';
+import React, { useEffect, useState } from "react";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Grid,
+  TextField,
+  Typography,
+} from "@mui/material";
+import axios from "axios";
+import { TRACKER_API_URL } from "../config/api";
 
+export default function UpdateLaptop({ laptopCode, open, onClose, onUpdated }) {
+  const [brand, setBrand] = useState("");
+  const [hddType, setHddType] = useState("");
+  const [totalSpace, setTotalSpace] = useState("");
+  const [ramSize, setRamSize] = useState("");
+  const [saving, setSaving] = useState(false);
 
-export default function UpdateLaptop(props) {
-    const paperStyle = { padding: "50px 50px", width: 400, margin: "50px auto", borderRadius: "10px" }
-
-    const { laptopCode } = props;
-    const [brand, setBrand] = React.useState("");
-    const [hddType, setHddType] = React.useState("");
-    const [totalSpace, setTotalSpace] = React.useState("");
-    const [ramSize, setRamSize] = React.useState("");
-    const [dialogOpen, setDialogOpen] = React.useState(false);
-
-    const handleDialogClose = () => {
-        setDialogOpen(false);
-        setBrand("");
-        setHddType("");
-        setTotalSpace("");
-        setRamSize("");
-    };
-
-    React.useEffect(() => {
-
-        const fetData = async () => {
-            axios.get(`http://localhost:8080/laptops?lapCode=${laptopCode}`)
-                .then(res => {
-                    console.log(res)
-                    setBrand(res.data.brand)
-                    setHddType(res.data.hddType)
-                    setTotalSpace(res.data.totalSpace)
-                    setRamSize(res.data.ramSize)
-                })
-                .catch(err => console.log(err));
+  useEffect(() => {
+    if (!laptopCode) return;
+    let active = true;
+    axios
+      .get(`${TRACKER_API_URL}/laptops`, { params: { lapCode: laptopCode } })
+      .then((res) => {
+        if (active && res.data) {
+          setBrand(res.data.brand || "");
+          setHddType(res.data.hddType || "");
+          setTotalSpace(res.data.totalSpace ?? "");
+          setRamSize(res.data.ramSize ?? "");
         }
-        fetData();
-    }, [laptopCode])
+      })
+      .catch((err) => console.error("Failed to fetch laptop details:", err));
 
-
-    const navigate = useNavigate();
-
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        const laptop = { laptopCode, brand, hddType, totalSpace, ramSize }
-        console.log(laptop)
-        fetch("http://localhost:8080/laptops", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(laptop)
-        }).then(() => {
-            console.log("Laptop changed");
-            setDialogOpen(true);
-            navigate('/laptopList');
-
-        }).catch(err => console.log(err));
+    return () => {
+      active = false;
     };
+  }, [laptopCode]);
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await axios.put(`${TRACKER_API_URL}/laptops`, {
+        laptopCode,
+        brand: brand.trim(),
+        hddType: hddType.trim(),
+        totalSpace,
+        ramSize,
+      });
+      if (onUpdated) onUpdated();
+    } catch (err) {
+      console.error("Failed to update laptop:", err);
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    return (
-        <div>
-            <Paper elevation={3} style={paperStyle}>
-                <h2>Update laptop</h2>
-                <Box
-                    component="form"
-                    sx={{
-                        '& > :not(style)': { m: 1 },
-                    }}
-                    noValidate
-                    autoComplete="off"
-                >
-                    <TextField id="outlined-basic" label="Laptop Code" variant="outlined" fullWidth value={laptopCode}  InputProps={{ readOnly: true,  }}/>
-                    <br />
-                    <TextField id="outlined-basic" label="Brand" variant="outlined" fullWidth value={brand}
-                        onChange={(e) => setBrand(e.target.value)} required/>
-                    <br />
-                    <TextField id="outlined-basic" label="HDD Type" variant="outlined" fullWidth value={hddType}
-                        onChange={(e) => setHddType(e.target.value)} required/>
-                    <br />
-                    <TextField id="outlined-basic" label="Total Space (GB)" variant="outlined" fullWidth value={totalSpace}
-                        onChange={(e) => setTotalSpace(e.target.value)} required/>
-                    <br />
-                    <TextField id="outlined-basic" label="Ram Size (GB)" variant="outlined" fullWidth value={ramSize}
-                        onChange={(e) => setRamSize(e.target.value)} required/>
-                    <br />
-                    <Button variant="contained" onClick={(e) => { handleSubmit(e) }}>UPDATE</Button>
-                </Box>
-                </Paper>
-            <DialogBox
-                open={dialogOpen}
-                handleClose={handleDialogClose}
-                message="Laptop Updated Successfully"
-            />
-        </div>
+  return (
+    <Dialog
+      open={Boolean(open)}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{ sx: { borderRadius: 3 } }}
+    >
+      <DialogTitle sx={{ pb: 1 }}>
+        <Typography variant="h6" fontWeight={800} color="#0f172a">
+          Edit Laptop Specifications
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ fontFamily: "monospace" }}>
+          Asset Code: {laptopCode}
+        </Typography>
+      </DialogTitle>
 
-    );
+      <form onSubmit={handleSubmit}>
+        <DialogContent dividers>
+          <Grid container spacing={2} sx={{ pt: 0.5 }}>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                label="Brand"
+                fullWidth
+                required
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                label="Storage Type (SSD / HDD)"
+                fullWidth
+                required
+                value={hddType}
+                onChange={(e) => setHddType(e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                label="Total Space (GB)"
+                type="number"
+                fullWidth
+                required
+                value={totalSpace}
+                onChange={(e) => setTotalSpace(e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                label="RAM Size (GB)"
+                type="number"
+                fullWidth
+                required
+                value={ramSize}
+                onChange={(e) => setRamSize(e.target.value)}
+              />
+            </Grid>
+          </Grid>
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={onClose} sx={{ textTransform: "none", fontWeight: 600 }}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={saving}
+            sx={{
+              textTransform: "none",
+              fontWeight: 700,
+              borderRadius: 2,
+              px: 3,
+              bgcolor: "#0d9488",
+              "&:hover": { bgcolor: "#0f766e" },
+            }}
+          >
+            {saving ? "Saving..." : "Save Changes"}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
 }

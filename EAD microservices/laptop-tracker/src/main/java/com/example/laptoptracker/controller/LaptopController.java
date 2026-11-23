@@ -4,7 +4,9 @@ import com.example.laptoptracker.data.Laptop;
 import com.example.laptoptracker.service.LaptopService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 public class LaptopController {
@@ -14,6 +16,14 @@ public class LaptopController {
 
     public LaptopController(LaptopService laptopService) {
         this.laptopService = laptopService;
+    }
+
+    @GetMapping(path = "/health")
+    public Map<String, String> health() {
+        Map<String, String> status = new HashMap<>();
+        status.put("status", "ok");
+        status.put("service", "laptop-tracker");
+        return status;
     }
 
     @GetMapping(path = "/laptops")
